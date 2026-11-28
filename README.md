@@ -73,3 +73,7 @@ The password seeds the four demonstration identities only when they are first cr
 For browser integration tests, install Chrome locally on Windows, or run `npx playwright install chromium` from `frontend` on other systems. Then run `npm --prefix frontend run test:e2e`. The current test configuration expects the project `.venv` and uses isolated ports 8001/5174 plus a new database in the system temporary directory. It never resets or consumes the user's `backend/data/app.db`.
 
 A GitHub Actions check workflow is provided but has not been run remotely or published. Backend and frontend direct dependency versions/lockfile reflect the local tested installation. The production build currently warns about a roughly 950 KB JavaScript bundle; this is an optimization follow-up, not evidence of a failed build.
+
+## Cash and role operations
+
+See [cash-day guide](docs/cashday.md) for cash/QR accounting, shift ownership, limited station roles, replenishment/incident reports, and separate equipment/uniform/utensil records. Observed verification: backend51/51, frontend16/16, production build and seven browser cases passed across scoped runs. Native review status and known limits are recorded in odd/tasks/cashday.md.

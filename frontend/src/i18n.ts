@@ -2,8 +2,10 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import { v2es, v2en } from "./v2I18n";
+import { cashEs, cashEn } from "./cashI18n";
 
 export const es = {
+  ...cashEs,
   ...v2es,
   brand: "Sabor de nuestra tierra",
   operations: "CENTRO DE OPERACIONES",
@@ -216,6 +218,7 @@ export const es = {
 };
 
 export const en: Record<keyof typeof es, string> = {
+  ...cashEn,
   ...v2en,
   brand: "A taste of our homeland",
   operations: "OPERATIONS CENTER",

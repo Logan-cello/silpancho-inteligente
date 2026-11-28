@@ -20,9 +20,12 @@ import {
   ShoppingBag,
   Sparkles,
   Wine,
+  Wallet,
+  ClipboardList,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage, readSession, SESSION_KEY } from "./api";
+import { HERO_IMAGE } from "./media";
 import type { Role, Session } from "./types";
 import { Brand, LanguageSwitch } from "./ui";
 import DashboardPage from "./Dashboard";
@@ -32,6 +35,11 @@ import InventoryPage from "./Inventory";
 import InsightsPage from "./Insights";
 import HelpPage from "./Help";
 import AccountsPage from "./Accounts";
+import CashPage from "./Cash";
+import ReplenishmentPage from "./Replenishment";
+import OperationsPage from "./Operations";
+import AssetsPage from "./Assets";
+import IncidentsPage from "./Incidents";
 
 const home: Record<Role, string> = {
   admin: "/",
@@ -76,21 +84,14 @@ function Login({ onLogin }: { onLogin: (session: Session) => void }) {
           </span>
           <h1>{t("loginTitle")}</h1>
           <p>{t("loginCopy")}</p>
-          <div className="login-plate" aria-hidden="true">
-            <div className="plate-outer">
-              <div className="plate-inner">
-                <span className="rice" />
-                <span className="meat" />
-                <span className="salad" />
-                <span className="egg">
-                  <i />
-                </span>
-                <span className="fries" />
+          <div className="login-showcase" aria-hidden="true">
+            <div className="showcase-frame">
+              <img src={HERO_IMAGE} alt="" className="showcase-img" />
+              <div className="showcase-scrim" />
+              <div className="plate-note">
+                <strong>{t("madeWithCare")}</strong>
+                <span>COCHABAMBA · BOLIVIA</span>
               </div>
-            </div>
-            <div className="plate-note">
-              {t("madeWithCare")}
-              <span>COCHABAMBA · BOLIVIA</span>
             </div>
           </div>
         </div>
@@ -182,6 +183,31 @@ export default function App() {
     );
   const role = session.user.role;
   const links = [
+    {
+      path: "/operations",
+      key: "operationsPage",
+      icon: LayoutDashboard,
+      roles: ["admin", "cashier"],
+    },
+    { path: "/assets", key: "assets", icon: Package, roles: ["admin"] },
+    {
+      path: "/incidents",
+      key: "incidents",
+      icon: ClipboardList,
+      roles: ["admin"],
+    },
+    {
+      path: "/cash",
+      key: "cashPage",
+      icon: Wallet,
+      roles: ["admin", "cashier"],
+    },
+    {
+      path: "/replenishment",
+      key: "replenishment",
+      icon: ClipboardList,
+      roles: ["admin"],
+    },
     { path: "/", key: "dashboard", icon: LayoutDashboard, roles: ["admin"] },
     {
       path: "/orders",
@@ -240,7 +266,15 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="valley-card">
-            <Leaf size={22} />
+            <div className="valley-card-head">
+              <Leaf size={19} />
+              <img
+                src={HERO_IMAGE}
+                alt=""
+                aria-hidden="true"
+                className="valley-thumb"
+              />
+            </div>
             <strong>{t("earthToTable")}</strong>
             <span>COCHABAMBA, BOLIVIA</span>
           </div>
@@ -286,7 +320,45 @@ export default function App() {
           </div>
         </header>
         <main className="main-content">
+          {(role === "kitchen" || role === "bar") && (
+            <nav
+              className="workspace-tabs station-route-tabs"
+              aria-label={t("workspace")}
+            >
+              <NavLink to={role === "kitchen" ? "/kitchen" : "/bar"}>
+                {t("ticketsTab")}
+              </NavLink>
+              <NavLink to="/replenishment">{t("replenishment")}</NavLink>
+              <NavLink to="/incidents">{t("incidents")}</NavLink>
+            </nav>
+          )}
           <Routes>
+            <Route
+              path="/operations"
+              element={guard(
+                ["admin", "cashier"],
+                <OperationsPage role={role} />,
+              )}
+            />
+            <Route path="/assets" element={guard(["admin"], <AssetsPage />)} />
+            <Route
+              path="/incidents"
+              element={guard(
+                ["admin", "kitchen", "bar"],
+                <IncidentsPage role={role} />,
+              )}
+            />
+            <Route
+              path="/cash"
+              element={guard(["admin", "cashier"], <CashPage />)}
+            />
+            <Route
+              path="/replenishment"
+              element={guard(
+                ["admin", "kitchen", "bar"],
+                <ReplenishmentPage role={role} />,
+              )}
+            />
             <Route path="/" element={guard(["admin"], <DashboardPage />)} />
             <Route
               path="/orders"

@@ -12,6 +12,24 @@ async function login(
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: "Entrar al restaurante" }).click();
   await expect(page.locator(".sidebar")).toBeVisible();
+  if (username === "admin" || username === "cashier") {
+    const auth = await headers(page);
+    const current = await (
+      await page.request.get("/api/cash/current", { headers: auth })
+    ).json();
+    if (!current)
+      expect(
+        (
+          await page.request.post("/api/cash/sessions", {
+            headers: auth,
+            data: {
+              opening_centavos: 0,
+              reason: "Isolated V2 browser fixture",
+            },
+          })
+        ).status(),
+      ).toBe(201);
+  }
 }
 async function headers(page: Page) {
   const token = await page.evaluate(
@@ -92,6 +110,7 @@ test("V2 movements, ambiguous retry, exactly-once cancellation and honest unavai
   await expect(page.locator(".product-card")).toHaveCount(5);
   await page.locator("#location").selectOption("Para llevar");
   await page.locator(".product-card").first().locator(".add-product").click();
+  await page.locator("#payment-confirm").check();
   let firstRequestId = "";
   let createdId = 0;
   let loseResponse = true;
@@ -130,6 +149,7 @@ test("V2 movements, ambiguous retry, exactly-once cancellation and honest unavai
   expect(await replay.json()).toMatchObject({ id: createdId, replayed: true });
   await expect(page.locator(".count-pill")).toHaveText("0");
   expect(await inventory(page)).toEqual(afterFirst);
+  await page.locator("#orders-history-tab").click();
   const order = page
     .locator("article")
     .filter({ hasText: new RegExp(`#0*${createdId}\\b`) });
@@ -138,7 +158,7 @@ test("V2 movements, ambiguous retry, exactly-once cancellation and honest unavai
     .getByRole("button", { name: "Cancelar pedido completo", exact: true })
     .click();
   await order
-    .getByLabel("Motivo", { exact: true })
+    .locator(`#cancel-reason-${createdId}`)
     .fill("Pedido cancelado antes de preparar");
   const cancelled = page.waitForResponse((r) =>
     r.url().endsWith(`/api/orders/${createdId}/cancel`),

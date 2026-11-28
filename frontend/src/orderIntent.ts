@@ -1,4 +1,5 @@
 import type { Cart } from "./cart";
+import type { PaymentMethod } from "./types";
 
 export type OrderIntent = { signature: string; id: string };
 
@@ -8,10 +9,12 @@ export function reconcileIntent(
   cart: Cart,
   location: string,
   uuid: () => string = () => crypto.randomUUID(),
+  paymentMethod?: PaymentMethod,
 ): OrderIntent {
   const signature = JSON.stringify([
     location,
     Object.entries(cart).sort(([a], [b]) => a.localeCompare(b)),
+    ...(paymentMethod ? [paymentMethod] : []),
   ]);
   return previous?.signature === signature
     ? previous

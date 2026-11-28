@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Check, ChefHat, Clock3, RefreshCw, Wine } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "./api";
+import { productImage } from "./media";
 import type { OrderLine } from "./types";
 import {
   Empty,
@@ -73,12 +74,18 @@ export default function StationsPage({ area }: { area: "Cocina" | "Barra" }) {
               {lines
                 .filter((line) => line.status === status)
                 .map((line) => (
-                  <article className="ticket" key={line.id}>
+                  <article className={`ticket ticket-${status}`} key={line.id}>
                     <div className="ticket-heading">
                       <strong>#{String(line.order_id).padStart(3, "0")}</strong>
                       <span>{translatedLocation(line.location, t)}</span>
                     </div>
                     <div className="ticket-content">
+                      <img
+                        src={productImage(line.product_id)}
+                        alt=""
+                        aria-hidden="true"
+                        className="ticket-thumb"
+                      />
                       <span className="ticket-quantity">{line.quantity}×</span>
                       <h2>{t(line.product_id, { defaultValue: line.name })}</h2>
                     </div>

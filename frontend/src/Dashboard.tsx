@@ -20,6 +20,7 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "./api";
+import { HERO_IMAGE, productImage } from "./media";
 import type { Dashboard, Ingredient, OrderLine, Product } from "./types";
 import {
   DetailLink,
@@ -90,11 +91,23 @@ export default function DashboardPage() {
         title={t("greeting")}
         description={t("overviewIntro")}
       >
+        <Link className="btn btn-light" to="/operations">
+          {t("operationsPage")}
+        </Link>
         <Link className="btn btn-primary" to="/orders">
           <Plus size={18} />
           {t("newOrder")}
         </Link>
       </PageHead>
+      <section className="hero-banner" aria-hidden="true">
+        <img src={HERO_IMAGE} alt="" className="hero-banner-img" />
+        <div className="hero-banner-overlay" />
+        <div className="hero-banner-copy">
+          <span className="hero-pill">{t("menuSubtitle")}</span>
+          <strong>{t("earthToTable")}</strong>
+          <p>{t("brand")} · Cochabamba</p>
+        </div>
+      </section>
       {summary.isPending ? (
         <Loading />
       ) : summary.isError ? (
@@ -154,12 +167,24 @@ export default function DashboardPage() {
                           </strong>
                         </td>
                         <td>
-                          <strong>
-                            {t(line.product_id, { defaultValue: line.name })}
-                          </strong>
-                          <small>
-                            {line.quantity} × {money(line.price)}
-                          </small>
+                          <div className="table-product-cell">
+                            <img
+                              src={productImage(line.product_id)}
+                              alt=""
+                              aria-hidden="true"
+                              className="table-thumb"
+                            />
+                            <div>
+                              <strong>
+                                {t(line.product_id, {
+                                  defaultValue: line.name,
+                                })}
+                              </strong>
+                              <small>
+                                {line.quantity} × {money(line.price)}
+                              </small>
+                            </div>
+                          </div>
                         </td>
                         <td>{translatedLocation(line.location, t)}</td>
                         <td>

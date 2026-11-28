@@ -44,3 +44,21 @@ it("localizes V2 persisted evidence, security warnings, and conflict guidance", 
     expect(i18n.t("orderRecovered", { id: 42 })).toContain("42");
   }
 });
+
+it("localizes compact role workspaces and ledger safety decisions", async () => {
+  for (const language of ["es", "en"]) {
+    await i18n.changeLanguage(language);
+    for (const key of [
+      "closePanel",
+      "assets",
+      "maintenanceTab",
+      "incidents",
+      "incidentStockWarning",
+      "chooseEffect",
+      "ownScope",
+      "adminCashOnly",
+      "cashConflict",
+    ])
+      expect(i18n.t(key)).not.toBe(key);
+  }
+});

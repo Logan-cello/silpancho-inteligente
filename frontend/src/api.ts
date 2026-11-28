@@ -39,7 +39,7 @@ api.interceptors.response.use(
 
 export function errorMessage(
   error: unknown,
-  context?: "login" | "groq",
+  context?: "login" | "groq" | "cash" | "replenishment",
 ): string {
   if (!axios.isAxiosError(error)) return i18n.t("failed");
   const status = error.response?.status;
@@ -54,7 +54,14 @@ export function errorMessage(
     )
   )
     return i18n.t("insufficientStock");
-  if (status === 409) return i18n.t("conflict");
+  if (status === 409)
+    return i18n.t(
+      context === "cash"
+        ? "cashConflict"
+        : context === "replenishment"
+          ? "requestConflict"
+          : "conflict",
+    );
   if (context === "groq" && (status === 503 || status === 502))
     return i18n.t("groqUnavailable");
   if (status === 422 || status === 400) return i18n.t("invalidInput");

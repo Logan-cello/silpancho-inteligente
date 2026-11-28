@@ -26,4 +26,15 @@ describe("order request intent", () => {
       "request-5",
     );
   });
+  it("includes cash or QR in payment intent while preserving retries", () => {
+    let n = 0;
+    const uuid = () => `payment-${++n}`;
+    const cash = reconcileIntent(null, { a: 1 }, "Mesa 1", uuid, "cash");
+    expect(reconcileIntent(cash, { a: 1 }, "Mesa 1", uuid, "cash")).toBe(cash);
+    const qr = reconcileIntent(cash, { a: 1 }, "Mesa 1", uuid, "qr");
+    expect(qr.id).not.toBe(cash.id);
+    expect(reconcileIntent(qr, { a: 1 }, "Mesa 1", uuid, "cash").id).toBe(
+      "payment-3",
+    );
+  });
 });

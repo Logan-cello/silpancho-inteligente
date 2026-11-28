@@ -34,11 +34,17 @@ class InsufficientStock(ValueError):
 
 try:
     from .v2_store import V2Store, Conflict, migrate
+    from .cash_store import CashStore, centavos, migrate_cash
+    from .replenishment_store import ReplenishmentStore, migrate_replenishment
+    from .operations_store import OperationsStore, migrate_operations
 except ImportError:
     from v2_store import V2Store, Conflict, migrate
+    from cash_store import CashStore, centavos, migrate_cash
+    from replenishment_store import ReplenishmentStore, migrate_replenishment
+    from operations_store import OperationsStore, migrate_operations
 
 
-class Store(V2Store):
+class Store(V2Store, CashStore, ReplenishmentStore, OperationsStore):
     def __init__(self, path):
         self.path = str(path)
 
@@ -74,6 +80,9 @@ class Store(V2Store):
             db.executemany('INSERT OR IGNORE INTO products VALUES(?,?,?,?)', PRODUCTS)
             db.executemany('INSERT OR IGNORE INTO recipes VALUES(?,?,?)', [(p,'INS-'+i,q) for p,recipe in RECIPES.items() for i,q in recipe.items()])
             migrate(db)
+            migrate_cash(db)
+            migrate_replenishment(db)
+            migrate_operations(db)
 
     def inventory(self):
         with self.connect() as db:
@@ -93,6 +102,7 @@ class Store(V2Store):
             for row in rows:
                 row['cancelled'] = bool(row['cancelled'])
                 row['cancellable'] = bool(row['cancellable'])
+                row.update(self._payment_fields(db, row['order_id']))
             return rows
 
     @staticmethod
@@ -110,14 +120,20 @@ class Store(V2Store):
             db.execute('UPDATE ingredients SET cost=? WHERE id=?', (float(cost),ingredient_id))
             self.audit(db, actor, 'ingredient_cost', ingredient_id, {'before': before['cost'], 'after': float(cost)})
 
-    def place_order(self, location, items, actor='system', request_id=None, return_result=False):
+    def place_order(self, location, items, actor='system', request_id=None, return_result=False, payment_method=None, role='admin'):
         if not isinstance(location,str) or not location.strip() or len(location)>80 or not isinstance(items,dict) or not items or len(items)>50:
             raise ValueError('Invalid order')
         if any(not isinstance(q,int) or isinstance(q,bool) or not 0 < q <= 1000 for q in items.values()):
             raise ValueError('Invalid quantity')
         if request_id is not None and (not isinstance(request_id,str) or not request_id.strip() or len(request_id)>128):
             raise ValueError('Invalid request ID')
-        request_hash = hashlib.sha256(json.dumps({'location':location,'items':items},sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        if payment_method is not None and payment_method not in ('cash', 'qr'):
+            raise ValueError('Invalid payment method')
+        intent = {'location': location, 'items': items}
+        # Absent payment keeps the exact V2 hash, including already persisted keys.
+        if payment_method is not None:
+            intent['payment_method'] = payment_method
+        request_hash = hashlib.sha256(json.dumps(intent,sort_keys=True,separators=(',',':')).encode()).hexdigest()
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if request_id is not None:
@@ -126,6 +142,7 @@ class Store(V2Store):
                     if previous['request_hash'] != request_hash:
                         raise Conflict('Request ID already used with different order')
                     return (previous['id'],True) if return_result else previous['id']
+            session_id = self._open_cash(db, actor, role) if payment_method is not None else None
             consumption = Counter()
             lines = []
             for product_id, quantity in items.items():
@@ -137,6 +154,10 @@ class Store(V2Store):
                     consumption[recipe['ingredient_id']] += recipe['quantity'] * quantity
                 if location == 'Para llevar' and product['area'] == 'Cocina':
                     consumption['INS-13'] += quantity
+            paid_centavos = None
+            if payment_method is not None:
+                total = sum((Decimal(str(line[2])) * line[1] for line in lines), Decimal(0))
+                paid_centavos = centavos(int((total * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP)))
             for ingredient_id, amount in consumption.items():
                 if db.execute('UPDATE ingredients SET stock=stock-? WHERE id=? AND stock>=?',(amount,ingredient_id,amount)).rowcount != 1:
                     raise InsufficientStock(ingredient_id)
@@ -145,6 +166,9 @@ class Store(V2Store):
                 db.execute('INSERT INTO order_consumption VALUES(?,?,?)',(order_id,ingredient_id,amount))
                 db.execute("INSERT INTO movements(ingredient_id,kind,quantity,reason,actor,order_id) VALUES(?,'order',?,'Order reservation',?,?)",(ingredient_id,-amount,actor,order_id))
             db.executemany('INSERT INTO order_lines(order_id,product_id,quantity,price,area) VALUES(?,?,?,?,?)', [(order_id,*line) for line in lines])
+            if payment_method is not None:
+                db.execute('INSERT INTO order_payments(order_id,session_id,method,amount_centavos,actor) VALUES(?,?,?,?,?)', (order_id, session_id, payment_method, paid_centavos, actor))
+                self.audit(db, actor, 'order_paid', order_id, {'session_id': session_id, 'method': payment_method, 'amount_centavos': paid_centavos})
             self.audit(db, actor, 'order_created', order_id, {'location': location, 'items': items})
             return (order_id,False) if return_result else order_id
 

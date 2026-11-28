@@ -25,10 +25,16 @@ try:
     from .core import INGREDIENTS, RECIPES, InsufficientStock, Store, money
     from .v2_store import Conflict
     from .v2_api import register_v2
+    from .cash_api import register_cash
+    from .replenishment_api import register_replenishment
+    from .operations_api import register_operations
 except ImportError:
     from core import INGREDIENTS, RECIPES, InsufficientStock, Store, money
     from v2_store import Conflict
     from v2_api import register_v2
+    from cash_api import register_cash
+    from replenishment_api import register_replenishment
+    from operations_api import register_operations
 
 ROOT = Path(__file__).resolve().parent.parent
 bearer = HTTPBearer(auto_error=False)
@@ -46,6 +52,7 @@ class Login(Payload):
 
 
 class Order(Payload):
+    payment_method: Literal['cash', 'qr'] | None = None
     request_id: str | None = Field(default=None,min_length=1,max_length=128,pattern=r'\S')
     location: str = Field(pattern=r'^(Mesa [1-9][0-9]{0,2}|Para llevar)$')
     items: dict[Annotated[str, Field(pattern=r'^PROD-[0-9]{2}$')], Annotated[StrictInt, Field(gt=0, le=1000)]] = Field(min_length=1, max_length=50)
@@ -113,7 +120,8 @@ def create_app(db_path=None):
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, error):
         path = request.url.path
-        if path.startswith(('/api/movements','/api/evaluations','/api/users')) or path.endswith('/cancel') or path=='/api/auth/password':
+        paid_order = path == '/api/orders' and isinstance(error.body, dict) and 'payment_method' in error.body
+        if path.startswith(('/api/movements','/api/evaluations','/api/users','/api/cash','/api/replenishment','/api/assets','/api/incidents','/api/operations')) or path.endswith(('/cancel','/refund')) or path=='/api/auth/password' or paid_order:
             return JSONResponse(status_code=422,content={'detail':'Datos inválidos para esta operación'})
         # Preserve V1 validation shape and avoid exposing non-JSON validator contexts.
         from fastapi.encoders import jsonable_encoder
@@ -164,7 +172,10 @@ def create_app(db_path=None):
 
     @app.get('/api/products')
     def products(user=Depends(current_user)):
-        return [{**p, 'price': money(p['price']), 'cost':money(p['cost'])} for p in store.products()]
+        products = [{**p, 'price': money(p['price']), 'cost':money(p['cost'])} for p in store.products()]
+        if user['role'] != 'admin':
+            products = [{k: v for k, v in p.items() if k not in ('cost', 'margin')} for p in products]
+        return products
 
     @app.get('/api/inventory')
     def inventory(user=Depends(admin)):
@@ -174,17 +185,25 @@ def create_app(db_path=None):
     def orders(user=Depends(current_user)):
         area = {'kitchen':'Cocina', 'bar':'Barra'}.get(user['role'])
         lines = [line for line in store.order_lines() if area is None or (line['area'] == area and not line['cancelled'])]
+        if user['role'] == 'cashier':
+            lines = [line for line in lines if line['creator'] == user['username']]
         for line in lines:
             line['cancellable'] = line['cancellable'] and (user['role']=='admin' or (user['role']=='cashier' and line['creator']==user['username']))
             line.pop('creator')
+            if area is not None:
+                for key in ('payment_status', 'payment_method', 'paid_centavos', 'cash_session_id'):
+                    line.pop(key, None)
         return lines
 
     @app.post('/api/orders', status_code=201)
     def place_order(payload: Order, response: Response, user=Depends(roles('admin','cashier'))):
         try:
-            order_id, replayed = store.place_order(payload.location, payload.items, user['username'],payload.request_id,True)
-        except Conflict:
-            raise HTTPException(409, 'El identificador ya corresponde a otro pedido') from None
+            order_id, replayed = store.place_order(payload.location, payload.items, user['username'],payload.request_id,True,payload.payment_method,user['role'])
+        except PermissionError as error:
+            raise HTTPException(403, str(error)) from None
+        except Conflict as error:
+            detail = str(error) if payload.payment_method is not None else 'El identificador ya corresponde a otro pedido'
+            raise HTTPException(409, detail) from None
         except InsufficientStock:
             raise HTTPException(409, 'Inventario insuficiente; no se registró el pedido') from None
         except ValueError:
@@ -193,7 +212,7 @@ def create_app(db_path=None):
             total = db.execute('SELECT SUM(quantity*price) FROM order_lines WHERE order_id=?', (order_id,)).fetchone()[0]
         if replayed:
             response.status_code = 200
-        return {'id': order_id, 'total': money(total), 'replayed':replayed}
+        return {'id': order_id, 'total': money(total), 'replayed':replayed, **store.order_payment(order_id)}
 
     @app.patch('/api/orders/lines/{line_id}')
     def line_status(line_id: int, payload: Status, user=Depends(roles('admin','kitchen','bar'))):
@@ -268,4 +287,7 @@ def create_app(db_path=None):
             raise HTTPException(503, 'Groq no pudo generar una recomendación válida. Use la regla tradicional o intente después.') from None
 
     register_v2(app,store,current_user,roles,hasher,baseline_for,context_for,advice_for)
+    register_cash(app, store, roles)
+    register_replenishment(app, store, roles)
+    register_operations(app, store, roles)
     return app
