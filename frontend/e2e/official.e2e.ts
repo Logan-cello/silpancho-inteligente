@@ -6,6 +6,29 @@ async function login(page: Page, user: string) {
   await page.locator("#password").fill("Local-e2e-test-123456!");
   await page.getByRole("button", { name: "Entrar al restaurante" }).click();
   await expect(page.locator(".sidebar")).toBeVisible();
+  if (user === "admin" || user === "cashier") {
+    const token = await page.evaluate(
+      () =>
+        JSON.parse(sessionStorage.getItem("el-valle-session") || "null")
+          ?.access_token,
+    );
+    const headers = { Authorization: `Bearer ${token}` };
+    const current = await (
+      await page.request.get("/api/cash/current", { headers })
+    ).json();
+    if (!current)
+      expect(
+        (
+          await page.request.post("/api/cash/sessions", {
+            headers,
+            data: {
+              opening_centavos: 0,
+              reason: "Isolated legacy browser fixture",
+            },
+          })
+        ).status(),
+      ).toBe(201);
+  }
 }
 
 async function order(
@@ -25,6 +48,7 @@ async function order(
         .locator(".add-product")
         .click();
   }
+  await page.locator("#payment-confirm").check();
   const response = page.waitForResponse(
     (r) => r.url().endsWith("/api/orders") && r.request().method() === "POST",
   );

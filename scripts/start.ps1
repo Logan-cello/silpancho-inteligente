@@ -6,8 +6,8 @@ if (!(Test-Path '.env') -or !(Test-Path '.venv/Scripts/python.exe') -or !(Test-P
 }
 $password = ((Get-Content '.env' | Where-Object { $_ -match '^DEMO_PASSWORD=' }) -replace '^DEMO_PASSWORD=', '')
 Write-Host 'Local demo only. Do not expose these servers to your network.'
-Write-Host 'Users: admin, cashier, kitchen, bar'
-Write-Host "Local password: $password"
+Write-Host 'Bootstrap demo users: admin, cashier, kitchen, bar; individual V2 accounts use their own passwords.'
+Write-Host "Initial local password (only if not rotated): $password"
 Write-Host 'Frontend: http://127.0.0.1:5173 | API docs: http://127.0.0.1:8000/docs'
 Write-Host 'Press Enter to stop both servers.'
 $backend = $null

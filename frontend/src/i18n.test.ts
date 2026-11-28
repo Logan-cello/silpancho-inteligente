@@ -21,3 +21,44 @@ it("switches labels and correctly interpolates a table and order confirmation", 
     "Pedido #12 enviado a preparación.",
   );
 });
+
+it("localizes V2 persisted evidence, security warnings, and conflict guidance", async () => {
+  for (const language of ["es", "en"]) {
+    await i18n.changeLanguage(language);
+    for (const key of [
+      "movements",
+      "cancelled",
+      "conflict",
+      "savedEvidence",
+      "aiUnavailable",
+      "noAiReview",
+      "metricsHelp",
+      "accounts",
+      "backupWarning",
+      "passwordRule",
+      "helpLocal",
+    ]) {
+      expect(i18n.t(key)).not.toBe(key);
+      expect(i18n.t(key).length).toBeGreaterThan(5);
+    }
+    expect(i18n.t("orderRecovered", { id: 42 })).toContain("42");
+  }
+});
+
+it("localizes compact role workspaces and ledger safety decisions", async () => {
+  for (const language of ["es", "en"]) {
+    await i18n.changeLanguage(language);
+    for (const key of [
+      "closePanel",
+      "assets",
+      "maintenanceTab",
+      "incidents",
+      "incidentStockWarning",
+      "chooseEffect",
+      "ownScope",
+      "adminCashOnly",
+      "cashConflict",
+    ])
+      expect(i18n.t(key)).not.toBe(key);
+  }
+});

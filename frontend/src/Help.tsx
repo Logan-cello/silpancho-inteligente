@@ -51,6 +51,20 @@ export default function HelpPage() {
         <ShieldCheck size={17} />
         {t("accountHelp")}
       </p>
+      <section className="panel v2-panel">
+        <h2>{t("helpV2")}</h2>
+        <ul className="v2-help">
+          {[
+            "helpMovements",
+            "helpOrders",
+            "helpEvidence",
+            "helpSecurity",
+            "helpLocal",
+          ].map((key) => (
+            <li key={key}>{t(key)}</li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }
