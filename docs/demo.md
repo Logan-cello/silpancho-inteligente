@@ -28,4 +28,3 @@ Before presentation record the actual running demo or capture screenshots. Keep 
 - Browser: 2 Playwright checks passed, including the full official scenario in an isolated database and mobile navigation/sign-out.
 - Live Groq: not executed; provider success/error cases are mocked in automated tests. A fresh local key is still required for live validation.
 - No claim of measured AI advantage, real-world cost savings or production readiness is made.
-

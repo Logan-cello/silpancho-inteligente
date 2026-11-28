@@ -9,10 +9,10 @@ Branch: feature/silpancheria-v1. Delivery: single-pr (local MVP; no publishing a
 - S5: "ya empezemos con lo que dices" — AI focus: analysis of ingredient price increases and price or purchasing recommendations.
 
 ## Tasks
-- T1 S3-S4 inline verified, commit pending: transactional order and inventory foundation, test official case.
-- T2 S1,S4 delegated verified, commit pending: FastAPI and responsive operational interface.
-- T3 S2,S4-S5 delegated verified, commit pending: Grok integration, deterministic comparison and human review.
-- T4 S1-S5 inline verified, commit pending: documentation, security, internationalization and end-to-end verification.
+- T1 S3-S4 inline verified locally, commit be598ee: transactional order and inventory foundation, test official case.
+- T2 S1,S4 delegated verified locally, commit be598ee: FastAPI and responsive operational interface.
+- T3 S2,S4-S5 delegated verified locally, commit be598ee: Grok integration, deterministic comparison and human review.
+- T4 S1-S5 inline verified locally, commit be598ee: documentation, security, internationalization and end-to-end verification.
 
 ## Log
 - L1: User requested a first version using the stack specified in chat and the three supplied PDF files.
@@ -54,3 +54,6 @@ Branch: feature/silpancheria-v1. Delivery: single-pr (local MVP; no publishing a
 - Live Groq remains unverified without a NEW locally configured key. Groq failures/malformed output tested via mocks; no previous exposed key is stored or reused. No deployment, GitHub push, video or presentation published. SQLAlchemy/Alembic and optional tools explicitly deferred in README; SQLite core is actual implementation.
 - Engram save/mirror still unavailable: runtime host session not registered. No invented session identity and no cross-project fallback.
 - Native risk assessment: high (local setup/CI shell execution). Independent verification completed with no blockers. The subsequent negotiated read-only review preflight refused before authority creation because Git review authority ownership differs between the sandbox user and elevated user. mutation_outcome=not_started; authority_applicability=not_evaluated. No review approval/receipt claimed, no ownership/ACL changes, no global trust setting changes, no defect report, and no further lifecycle mutations attempted. Native review remains unavailable until the local ownership/session context is corrected by the user or administrator.
+
+- Work-unit commit: be598ee (T1-T4 implementation and regression tests). Native preflight unavailable; no receipt/approval claimed. Follow-up only removes trailing blank lines and records delivery evidence.
+- Needs your decision: configure a NEW Groq key locally for live provider validation; resolve trusted local Git review ownership/session context before native review can run. Until then this is a verified local MVP, not a fully reviewed production deployment.

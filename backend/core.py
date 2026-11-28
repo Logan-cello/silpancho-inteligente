@@ -144,4 +144,3 @@ class Store:
         with self.connect() as db:
             totals = db.execute('SELECT COALESCE(SUM(quantity*price),0) AS sales,COALESCE(SUM(quantity),0) AS items_sold FROM order_lines').fetchone()
             return {'sales': money(totals['sales']), 'items_sold': totals['items_sold'], 'orders': db.execute('SELECT COUNT(*) FROM orders').fetchone()[0], 'low_stock': db.execute('SELECT COUNT(*) FROM ingredients WHERE stock<minimum').fetchone()[0]}
-
