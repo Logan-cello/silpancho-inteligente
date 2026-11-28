@@ -11,7 +11,7 @@ silpancho-intelligence/
 │   │   ├── hooks/              # Custom hooks
 │   │   ├── services/           # Conexión y peticiones a la API
 │   │   ├── stores/             # Manejo de estado global
-│   │   ├── types/              # Definiciones de tipos e interfaces
+│   │   ├── types/              # Definiciones de tipos e interfaces 
 │   │   ├── locales/            # Archivos de traducción e internacionalización
 │   │   └── utils/              # Funciones auxiliares y helpers
 │   └── package.json            # Dependencias y scripts del frontend
