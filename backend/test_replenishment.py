@@ -65,5 +65,3 @@ class ReplenishmentTest(CashFixture, unittest.TestCase):
         created = self.call('POST', 'replenishment/requests', body, 'kitchen')
         self.assertEqual(created.status_code, 201, created.text)
         self.assertEqual(created.json()['reason'], 'Need beef')
-
-
