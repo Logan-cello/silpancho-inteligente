@@ -1,3 +1,4 @@
+import Evaluations from "./Evaluations";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -73,6 +74,8 @@ export default function InsightsPage() {
           <p>{t("humanWarning")}</p>
         </div>
       </div>
+      <Evaluations />
+      <h2 className="v2-subhead">{t("unsavedPreview")}</h2>
       <div className="recommendation-grid">
         <section className="panel recommendation">
           <span className="recommendation-icon">

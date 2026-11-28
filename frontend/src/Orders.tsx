@@ -1,4 +1,6 @@
-import { useState } from "react";
+import OrderHistory from "./OrderHistory";
+import { reconcileIntent, type OrderIntent } from "./orderIntent";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -29,25 +31,44 @@ export default function OrdersPage() {
   const client = useQueryClient();
   const [cart, setCart] = useState<Cart>({});
   const [location, setLocation] = useState("Mesa 1");
+  const intent = useRef<OrderIntent | null>(null);
+  function updateCart(next: Cart) {
+    intent.current = reconcileIntent(intent.current, next, location);
+    setCart(next);
+  }
   const [filter, setFilter] = useState("all");
   const products = useQuery({
     queryKey: ["products"],
     queryFn: async () => (await api.get<Product[]>("/products")).data,
   });
   const mutation = useMutation({
-    mutationFn: async () =>
-      (
-        await api.post<{ id: number; total: number }>("/orders", {
-          location,
-          items: cart,
-        })
-      ).data,
+    mutationFn: async () => {
+      intent.current = reconcileIntent(intent.current, cart, location);
+      return (
+        await api.post<{ id: number; total: number; replayed: boolean }>(
+          "/orders",
+          {
+            location,
+            items: cart,
+            request_id: intent.current.id,
+          },
+        )
+      ).data;
+    },
     onSuccess: (data) => {
       setCart({});
-      toast.success(t("orderSaved", { id: data.id }));
-      ["orders", "inventory", "dashboard", "baseline", "products"].forEach(
-        (key) => client.invalidateQueries({ queryKey: [key] }),
+      intent.current = null;
+      toast.success(
+        t(data.replayed ? "orderRecovered" : "orderSaved", { id: data.id }),
       );
+      [
+        "orders",
+        "movements",
+        "inventory",
+        "dashboard",
+        "baseline",
+        "products",
+      ].forEach((key) => client.invalidateQueries({ queryKey: [key] }));
     },
   });
   const data = products.data ?? [];
@@ -113,7 +134,7 @@ export default function OrdersPage() {
                           disabled={mutation.isPending}
                           onClick={() => {
                             mutation.reset();
-                            setCart(changeQuantity(cart, product.id, 1));
+                            updateCart(changeQuantity(cart, product.id, 1));
                           }}
                         >
                           {cart[product.id] ? (
@@ -149,6 +170,11 @@ export default function OrdersPage() {
             disabled={mutation.isPending}
             onChange={(event) => {
               mutation.reset();
+              intent.current = reconcileIntent(
+                intent.current,
+                cart,
+                event.target.value,
+              );
               setLocation(event.target.value);
             }}
           >
@@ -183,7 +209,7 @@ export default function OrdersPage() {
                           })}
                           onClick={() => {
                             mutation.reset();
-                            setCart(changeQuantity(cart, product.id, -1));
+                            updateCart(changeQuantity(cart, product.id, -1));
                           }}
                         >
                           <Minus size={13} />
@@ -198,7 +224,7 @@ export default function OrdersPage() {
                           })}
                           onClick={() => {
                             mutation.reset();
-                            setCart(changeQuantity(cart, product.id, 1));
+                            updateCart(changeQuantity(cart, product.id, 1));
                           }}
                         >
                           <Plus size={13} />
@@ -225,7 +251,7 @@ export default function OrdersPage() {
           {mutation.isError && (
             <div className="inline-error" role="alert">
               {errorMessage(mutation.error)}
-              <small>{t("cartPreserved")}</small>
+              <small>{t("retrySafety")}</small>
             </div>
           )}
           <button
@@ -244,6 +270,7 @@ export default function OrdersPage() {
           <p className="cart-footnote">{t("stockNote")}</p>
         </aside>
       </div>
+      <OrderHistory />
     </>
   );
 }

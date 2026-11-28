@@ -9,3 +9,7 @@ Review and complete this declaration as the team before submission.
 - Mitigations: no model-controlled SQL/writes; bounded aggregated context; schema validation; explicit provider-unavailable states; deterministic inventory/cost calculations; role authorization; keys outside source control; human review before any manual decision.
 - Exposed credentials must be revoked. Do not claim that a new key is valid or that live Groq evaluation succeeded until the team verifies it.
 - Pending team statement: identify each member's direct contributions and list the final model, evaluation cases/results, actual deployment costs and any limitations presented to the jury.
+
+## V2 extension
+
+V2 persists paired baseline/provider evaluation attempts from the same business snapshot, human review and observed elapsed times. Provider-unavailable attempts contain no fabricated AI advice. Aggregate evidence and reviewer acceptance are not claims of model accuracy or measured business improvement. V2 account and backup records are never model context. Runtime Groq calls remain unverified until a real usable key is configured locally.

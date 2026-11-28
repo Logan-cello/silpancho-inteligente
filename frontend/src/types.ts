@@ -31,6 +31,8 @@ export type OrderLine = {
   area: "Cocina" | "Barra";
   status: "pending" | "preparing" | "ready";
   created_at: string;
+  cancelled: boolean;
+  cancellable: boolean;
 };
 export type Dashboard = {
   sales: number;
@@ -44,4 +46,40 @@ export type Recommendation = {
   actions: string[];
   requires_review: true;
   products?: (Product & { suggested_price: number })[];
+};
+
+export type Movement = {
+  id: number;
+  ingredient_id: string;
+  name: string;
+  kind: "opening" | "purchase" | "waste" | "order" | "cancellation";
+  quantity: number;
+  reason: string;
+  actor: string;
+  order_id: number | null;
+  created_at: string;
+};
+export type Evaluation = {
+  id: number;
+  status: "success" | "unavailable";
+  language: "es" | "en";
+  context_hash: string;
+  baseline: Pick<Recommendation, "summary" | "actions" | "products">;
+  advice: Pick<Recommendation, "summary" | "actions"> | null;
+  latency_ms: number;
+  decision: "pending" | "accepted" | "rejected";
+  rating: number | null;
+  notes: string | null;
+  reviewed_by: string | null;
+  created_at: string;
+};
+export type EvaluationMetrics = {
+  attempts: number;
+  successes: number;
+  unavailable: number;
+  reviewed: number;
+  accepted: number;
+  rejected: number;
+  average_latency_ms: number | null;
+  acceptance_rate: number | null;
 };

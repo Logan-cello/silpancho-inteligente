@@ -1,3 +1,4 @@
+import Movements from "./Movements";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -197,6 +198,7 @@ export default function InventoryPage() {
         )}
         <p className="table-footnote">{t("stockNote")}</p>
       </section>
+      <Movements ingredients={query.data ?? []} />
     </>
   );
 }

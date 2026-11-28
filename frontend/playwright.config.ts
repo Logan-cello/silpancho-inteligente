@@ -21,6 +21,7 @@ export default defineConfig({
   timeout: 60000,
   use: {
     baseURL: "http://127.0.0.1:5174",
+    actionTimeout: 15000,
     viewport: { width: 1440, height: 1000 },
     channel: chrome ? "chrome" : undefined,
     trace: "retain-on-failure",

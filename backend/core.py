@@ -1,4 +1,5 @@
 """SQLite inventory transactions and exact recipe costing for the local MVP."""
+import hashlib
 import json
 import math
 import sqlite3
@@ -31,7 +32,13 @@ RECIPES = {
 class InsufficientStock(ValueError):
     pass
 
-class Store:
+try:
+    from .v2_store import V2Store, Conflict, migrate
+except ImportError:
+    from v2_store import V2Store, Conflict, migrate
+
+
+class Store(V2Store):
     def __init__(self, path):
         self.path = str(path)
 
@@ -66,6 +73,7 @@ class Store:
             db.executemany('INSERT OR IGNORE INTO ingredients VALUES(?,?,?,?,?,?)', INGREDIENTS)
             db.executemany('INSERT OR IGNORE INTO products VALUES(?,?,?,?)', PRODUCTS)
             db.executemany('INSERT OR IGNORE INTO recipes VALUES(?,?,?)', [(p,'INS-'+i,q) for p,recipe in RECIPES.items() for i,q in recipe.items()])
+            migrate(db)
 
     def inventory(self):
         with self.connect() as db:
@@ -81,7 +89,11 @@ class Store:
 
     def order_lines(self):
         with self.connect() as db:
-            return [dict(row) for row in db.execute('SELECT l.*,p.name,o.location,o.created_at FROM order_lines l JOIN orders o ON o.id=l.order_id JOIN products p ON p.id=l.product_id ORDER BY l.id DESC')]
+            rows = [dict(row) for row in db.execute("SELECT l.*,p.name,o.location,o.created_at,o.creator,o.cancelled, (o.cancelled=0 AND o.reservation_snapshot=1 AND NOT EXISTS(SELECT 1 FROM order_lines x WHERE x.order_id=o.id AND x.status!='pending')) AS cancellable FROM order_lines l JOIN orders o ON o.id=l.order_id JOIN products p ON p.id=l.product_id ORDER BY l.id DESC")]
+            for row in rows:
+                row['cancelled'] = bool(row['cancelled'])
+                row['cancellable'] = bool(row['cancellable'])
+            return rows
 
     @staticmethod
     def audit(db, actor, action, target, details):
@@ -98,13 +110,22 @@ class Store:
             db.execute('UPDATE ingredients SET cost=? WHERE id=?', (float(cost),ingredient_id))
             self.audit(db, actor, 'ingredient_cost', ingredient_id, {'before': before['cost'], 'after': float(cost)})
 
-    def place_order(self, location, items, actor='system'):
+    def place_order(self, location, items, actor='system', request_id=None, return_result=False):
         if not isinstance(location,str) or not location.strip() or len(location)>80 or not isinstance(items,dict) or not items or len(items)>50:
             raise ValueError('Invalid order')
         if any(not isinstance(q,int) or isinstance(q,bool) or not 0 < q <= 1000 for q in items.values()):
             raise ValueError('Invalid quantity')
+        if request_id is not None and (not isinstance(request_id,str) or not request_id.strip() or len(request_id)>128):
+            raise ValueError('Invalid request ID')
+        request_hash = hashlib.sha256(json.dumps({'location':location,'items':items},sort_keys=True,separators=(',',':')).encode()).hexdigest()
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if request_id is not None:
+                previous = db.execute('SELECT id,request_hash FROM orders WHERE creator=? AND request_id=?',(actor,request_id)).fetchone()
+                if previous:
+                    if previous['request_hash'] != request_hash:
+                        raise Conflict('Request ID already used with different order')
+                    return (previous['id'],True) if return_result else previous['id']
             consumption = Counter()
             lines = []
             for product_id, quantity in items.items():
@@ -119,21 +140,26 @@ class Store:
             for ingredient_id, amount in consumption.items():
                 if db.execute('UPDATE ingredients SET stock=stock-? WHERE id=? AND stock>=?',(amount,ingredient_id,amount)).rowcount != 1:
                     raise InsufficientStock(ingredient_id)
-            order_id = db.execute('INSERT INTO orders(location) VALUES(?)',(location,)).lastrowid
+            order_id = db.execute('INSERT INTO orders(location,creator,request_id,request_hash,reservation_snapshot) VALUES(?,?,?,?,1)',(location,actor,request_id,request_hash)).lastrowid
+            for ingredient_id, amount in consumption.items():
+                db.execute('INSERT INTO order_consumption VALUES(?,?,?)',(order_id,ingredient_id,amount))
+                db.execute("INSERT INTO movements(ingredient_id,kind,quantity,reason,actor,order_id) VALUES(?,'order',?,'Order reservation',?,?)",(ingredient_id,-amount,actor,order_id))
             db.executemany('INSERT INTO order_lines(order_id,product_id,quantity,price,area) VALUES(?,?,?,?,?)', [(order_id,*line) for line in lines])
             self.audit(db, actor, 'order_created', order_id, {'location': location, 'items': items})
-            return order_id
+            return (order_id,False) if return_result else order_id
 
     def update_status(self, line_id, status, actor, area=None):
         if status not in ('pending', 'preparing', 'ready'):
             raise ValueError('Invalid status')
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT area,status FROM order_lines WHERE id=?', (line_id,)).fetchone()
+            row = db.execute('SELECT l.area,l.status,o.cancelled FROM order_lines l JOIN orders o ON o.id=l.order_id WHERE l.id=?', (line_id,)).fetchone()
             if not row:
                 raise LookupError('Unknown line')
             if area is not None and row['area'] != area:
                 raise PermissionError('Wrong station')
+            if row['cancelled']:
+                raise ValueError('Cancelled order')
             steps = {'pending': 'preparing', 'preparing': 'ready'}
             if steps.get(row['status']) != status:
                 raise ValueError('Invalid transition')
@@ -142,5 +168,5 @@ class Store:
 
     def dashboard(self):
         with self.connect() as db:
-            totals = db.execute('SELECT COALESCE(SUM(quantity*price),0) AS sales,COALESCE(SUM(quantity),0) AS items_sold FROM order_lines').fetchone()
-            return {'sales': money(totals['sales']), 'items_sold': totals['items_sold'], 'orders': db.execute('SELECT COUNT(*) FROM orders').fetchone()[0], 'low_stock': db.execute('SELECT COUNT(*) FROM ingredients WHERE stock<minimum').fetchone()[0]}
+            totals = db.execute('SELECT COALESCE(SUM(quantity*price),0) AS sales,COALESCE(SUM(quantity),0) AS items_sold FROM order_lines l JOIN orders o ON o.id=l.order_id WHERE o.cancelled=0').fetchone()
+            return {'sales': money(totals['sales']), 'items_sold': totals['items_sold'], 'orders': db.execute('SELECT COUNT(*) FROM orders WHERE cancelled=0').fetchone()[0], 'low_stock': db.execute('SELECT COUNT(*) FROM ingredients WHERE stock<minimum').fetchone()[0]}

@@ -49,10 +49,12 @@ export function errorMessage(
     return i18n.t(context === "login" ? "invalidCredentials" : "expired");
   if (status === 403) return i18n.t("forbidden");
   if (
-    status === 409 ||
-    /insufficient|stock/i.test(typeof detail === "string" ? detail : "")
+    /insufficient\s+(?:inventory|stock)|not enough\s+(?:inventory|stock)|inventario\s+insuficiente/i.test(
+      typeof detail === "string" ? detail : "",
+    )
   )
     return i18n.t("insufficientStock");
+  if (status === 409) return i18n.t("conflict");
   if (context === "groq" && (status === 503 || status === 502))
     return i18n.t("groqUnavailable");
   if (status === 422 || status === 400) return i18n.t("invalidInput");

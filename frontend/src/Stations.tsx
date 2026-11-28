@@ -30,7 +30,8 @@ export default function StationsPage({ area }: { area: "Cocina" | "Barra" }) {
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
-  const lines = query.data?.filter((line) => line.area === area) ?? [];
+  const lines =
+    query.data?.filter((line) => line.area === area && !line.cancelled) ?? [];
   const Icon = area === "Cocina" ? ChefHat : Wine;
   return (
     <>

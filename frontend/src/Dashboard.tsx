@@ -163,7 +163,9 @@ export default function DashboardPage() {
                         </td>
                         <td>{translatedLocation(line.location, t)}</td>
                         <td>
-                          <Status status={line.status} />
+                          <Status
+                            status={line.cancelled ? "cancelled" : line.status}
+                          />
                         </td>
                       </tr>
                     ))}

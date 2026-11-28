@@ -31,6 +31,7 @@ import StationsPage from "./Stations";
 import InventoryPage from "./Inventory";
 import InsightsPage from "./Insights";
 import HelpPage from "./Help";
+import AccountsPage from "./Accounts";
 
 const home: Record<Role, string> = {
   admin: "/",
@@ -197,6 +198,12 @@ export default function App() {
     { path: "/bar", key: "bar", icon: Wine, roles: ["admin", "bar"] },
     { path: "/inventory", key: "inventory", icon: Package, roles: ["admin"] },
     { path: "/insights", key: "insights", icon: Sparkles, roles: ["admin"] },
+    {
+      path: "/accounts",
+      key: "accounts",
+      icon: BookOpen,
+      roles: ["admin", "cashier", "kitchen", "bar"],
+    },
   ];
   const roleName =
     role === "kitchen" ? "roleKitchen" : role === "bar" ? "roleBar" : role;
@@ -305,12 +312,16 @@ export default function App() {
               element={guard(["admin"], <InsightsPage />)}
             />
             <Route path="/help" element={<HelpPage />} />
+            <Route
+              path="/accounts"
+              element={<AccountsPage session={session} logout={logout} />}
+            />
             <Route path="*" element={<Navigate to={home[role]} replace />} />
           </Routes>
         </main>
         <footer className="app-footer">
           <span>Silpanchería El Valle</span>
-          <span>{t("brand")} · V1</span>
+          <span>{t("brand")} · V2</span>
         </footer>
       </div>
     </div>

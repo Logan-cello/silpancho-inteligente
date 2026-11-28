@@ -1,7 +1,10 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
+import { v2es, v2en } from "./v2I18n";
+
 export const es = {
+  ...v2es,
   brand: "Sabor de nuestra tierra",
   operations: "CENTRO DE OPERACIONES",
   dashboard: "Resumen",
@@ -55,7 +58,7 @@ export const es = {
   forbidden: "Tu usuario no tiene permiso para esta operación.",
   invalidInput: "Revisa los datos ingresados.",
   insufficientStock:
-    "No hay inventario suficiente. El pedido no fue guardado; tu carrito sigue disponible.",
+    "No hay inventario suficiente para esta operación. No se aplicaron cambios.",
   groqUnavailable:
     "Groq no está disponible. Configura una nueva GROQ_API_KEY en el servidor o verifica la conexión del proveedor. La regla tradicional sigue disponible.",
   sales: "Ventas registradas",
@@ -181,7 +184,7 @@ export const es = {
   demoResult:
     "Resultado esperado: 440 g de carne y 500 g de naranja. Luego cambia la carne a 0,056 Bs/g para comparar costos.",
   accountHelp:
-    "Las cuentas y contraseñas se configuran en el servidor. El acceso depende del rol, también en la API.",
+    "Gestiona contraseñas en Cuentas y seguridad. Administración crea cuentas individuales; la API también valida cada rol. Las cuentas de demostración no se rotan automáticamente.",
   menuSubtitle: "HECHO EN EL VALLE",
   navigation: "Navegación principal",
   refresh: "Actualizar",
@@ -213,6 +216,7 @@ export const es = {
 };
 
 export const en: Record<keyof typeof es, string> = {
+  ...v2en,
   brand: "A taste of our homeland",
   operations: "OPERATIONS CENTER",
   dashboard: "Overview",
@@ -265,7 +269,7 @@ export const en: Record<keyof typeof es, string> = {
   forbidden: "Your account cannot perform this operation.",
   invalidInput: "Please check the entered information.",
   insufficientStock:
-    "Not enough inventory. The order was not saved; your cart is still available.",
+    "Not enough inventory for this operation. No changes were applied.",
   groqUnavailable:
     "Groq is unavailable. Configure a new GROQ_API_KEY on the server or check the provider connection. The traditional rule remains available.",
   sales: "Recorded sales",
@@ -388,7 +392,7 @@ export const en: Record<keyof typeof es, string> = {
   demoResult:
     "Expected result: 440 g beef and 500 g oranges. Then change beef to 0.056 Bs/g to compare costs.",
   accountHelp:
-    "Accounts and passwords are configured on the server. Role restrictions are enforced in the API too.",
+    "Manage passwords under Accounts & security. Admins create individual accounts; the API also enforces each role. Demo accounts are not automatically rotated.",
   menuSubtitle: "MADE IN EL VALLE",
   navigation: "Main navigation",
   refresh: "Refresh",
